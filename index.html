@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IntegratedBio — Engineering the future of aging medicine</title>
+
+  <!-- Roboto Mono from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    /* ─── Reset ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --border-radius: 18px;
+      --nav-blur: blur(16px);
+      --font-mono: 'Roboto Mono', 'Courier New', monospace;
+      /* Aspekta will be loaded later; fallback to geometric sans */
+      --font-display: 'Aspekta', 'Inter', 'DM Sans', Arial, sans-serif;
+      --green: #b8f04a;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background: #000;
+    }
+
+    /* ─── Preloader ───────────────────────────────────────────── */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .preloader-half {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      background: #fff;
+    }
+
+    .preloader-top    { top: 0; }
+    .preloader-bottom { bottom: 0; }
+
+    /* ─── Hero Section ────────────────────────────────────────── */
+    #hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      padding: 10px;          /* inner gap so video sits inside border */
+      overflow: hidden;
+    }
+
+    /* Animated border wrapper */
+    #hero-border {
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      border-radius: var(--border-radius);
+      pointer-events: none;
+      z-index: 10;
+      /* opacity driven by JS scroll listener */
+    }
+
+    /* Video fills the inner rounded container */
+    #hero-video-wrap {
+      position: absolute;
+      inset: 10px;
+      border-radius: calc(var(--border-radius) - 4px);
+      overflow: hidden;
+    }
+
+    #hero-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Dark gradient overlay so text is always legible */
+    #hero-video-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right,  rgba(0,0,0,0.38) 0%, transparent 65%),
+        linear-gradient(to top,    rgba(0,0,0,0.45) 0%, transparent 50%),
+        linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, transparent 40%);
+    }
+
+    /* ─── Navbar ──────────────────────────────────────────────── */
+    #navbar {
+      position: absolute;
+      top: 26px;
+      left: 30px;
+      right: 30px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #logo {
+      flex-shrink: 0;
+      opacity: 0; /* animated in */
+    }
+
+    #logo svg {
+      height: 18px;
+      width: auto;
+    }
+
+    #nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: var(--nav-blur);
+      -webkit-backdrop-filter: var(--nav-blur);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 100px;
+      padding: 6px 6px 6px 22px;
+      opacity: 0; /* animated in */
+    }
+
+    .nav-link {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: rgba(255,255,255,0.82);
+      text-decoration: none;
+      padding: 0 18px;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover { color: #fff; }
+
+    .nav-cta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: #fff;
+      text-decoration: none;
+      background: rgba(20,20,20,0.92);
+      border-radius: 100px;
+      padding: 10px 20px;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .nav-cta:hover { background: rgba(40,40,40,0.98); }
+
+    /* ─── Heading ─────────────────────────────────────────────── */
+    #heading-wrap {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-62%);
+      left: 38px;
+      right: 38px;
+      z-index: 20;
+    }
+
+    #heading {
+      font-family: var(--font-display);
+      font-size: clamp(52px, 7.2vw, 110px);
+      font-weight: 400;
+      line-height: 1.0;
+      color: #fff;
+      max-width: 14ch;
+      opacity: 0;       /* animated in */
+      transform: translateY(30px);
+    }
+
+    /* ─── Bottom Bar ──────────────────────────────────────────── */
+    #bottom-bar {
+      position: absolute;
+      bottom: 34px;
+      left: 38px;
+      right: 38px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    #bottom-tagline {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 300;
+      line-height: 1.65;
+      color: rgba(255,255,255,0.85);
+      max-width: 340px;
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    #bottom-cta-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    #discover-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: #fff;
+      text-decoration: none;
+      background: rgba(20,20,20,0.88);
+      backdrop-filter: var(--nav-blur);
+      -webkit-backdrop-filter: var(--nav-blur);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 100px;
+      padding: 14px 26px;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    #discover-btn:hover { background: rgba(30,30,30,0.98); }
+
+    #arrow-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      background: var(--green);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+
+    #arrow-btn:hover {
+      background: #cdf560;
+      transform: scale(1.06);
+    }
+
+    #arrow-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ─── Mobile ──────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      #heading {
+        font-size: clamp(38px, 10vw, 64px);
+        max-width: 100%;
+      }
+
+      #heading-wrap {
+        left: 22px;
+        right: 22px;
+        transform: translateY(-60%);
+      }
+
+      #bottom-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        bottom: 28px;
+        left: 22px;
+        right: 22px;
+        gap: 16px;
+      }
+
+      #bottom-tagline { max-width: 100%; }
+
+      .nav-link { padding: 0 10px; }
+
+      #navbar { left: 18px; right: 18px; top: 20px; }
+    }
+
+    @media (max-width: 480px) {
+      .nav-link:not(:last-of-type) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Preloader ─────────────────────────────────────────── -->
+  <div id="preloader" aria-hidden="true">
+    <div class="preloader-half preloader-top"></div>
+    <div class="preloader-half preloader-bottom"></div>
+  </div>
+
+  <!-- ─── Hero ─────────────────────────────────────────────── -->
+  <section id="hero">
+
+    <!-- Animated stroke border -->
+    <div id="hero-border"></div>
+
+    <!-- Background video -->
+    <div id="hero-video-wrap">
+      <video
+        id="hero-video"
+        autoplay muted loop playsinline
+        preload="auto"
+        poster=""
+      >
+        <source src="https://integratedbio.com/wp-content/uploads/2025/10/integrated-loop-optimized.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- Navbar -->
+    <nav id="navbar">
+      <div id="logo">
+        <svg width="212" height="27" viewBox="0 0 212 27" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19.5157 0.0892708C26.0017 -0.339729 31.7027 0.620271 35.3237 6.45127C40.1987 14.2973 35.6337 24.6433 26.5927 26.4503C24.4027 26.8873 19.6747 26.9083 17.4887 26.4523C14.4187 25.8143 11.7137 24.0403 9.72066 21.6883C6.27266 21.8763 3.17266 20.7223 1.29566 17.7783C-1.68734 13.0983 0.716656 6.78327 6.08966 5.32527C7.39766 4.97027 8.48366 5.03527 9.82066 4.97027C12.3167 2.12027 15.6797 0.343271 19.5157 0.0902708V0.0892708ZM103.53 5.40827C105.738 5.40827 107.408 6.35027 108.483 7.90227V5.74427H110.647V20.1423C110.647 22.2583 109.973 23.8923 108.772 24.9953C107.574 26.0953 105.875 26.6433 103.866 26.6433C101.92 26.6433 100.407 26.1953 99.3357 25.3583C98.2607 24.5183 97.6517 23.3033 97.4777 21.8183L97.4527 21.5943H99.6957L99.7237 21.7643C99.8837 22.7833 100.315 23.4863 100.988 23.9393C101.67 24.3983 102.626 24.6193 103.866 24.6193C105.155 24.6193 106.286 24.3233 107.09 23.6313C107.888 22.9443 108.399 21.8363 108.399 20.1423V18.6493C107.31 20.1393 105.67 21.0423 103.53 21.0433C101.318 21.0433 99.5937 20.1923 98.4267 18.7783C97.2627 17.3683 96.6647 15.4163 96.6647 13.2253C96.6647 11.0353 97.2627 9.08227 98.4267 7.67227C99.5937 6.25927 101.318 5.40827 103.53 5.40827ZM33.8297 7.42127C30.5937 2.07527 24.9027 1.39127 19.0877 1.89527C16.7177 2.10227 14.0017 3.31727 12.3777 5.02327H23.1647C23.8447 5.02327 25.6127 5.76027 26.2507 6.11927C31.2957 8.96127 31.9007 15.9073 27.5127 19.6613C26.5527 20.4813 24.3287 21.6333 23.0627 21.6333H12.2767C12.3387 21.9273 12.7937 22.2373 13.0457 22.4423C16.1697 24.9743 20.1927 25.1943 24.0907 24.9823C33.0227 24.4953 38.5387 15.2053 33.8307 7.42227L33.8297 7.42127ZM88.5567 5.40827C90.6867 5.40827 92.4097 6.25927 93.5967 7.67127C94.7807 9.07827 95.4217 11.0313 95.4217 13.2253V14.0693H84.0967C84.2197 15.4613 84.6497 16.6543 85.3627 17.5073C86.1077 18.3993 87.1727 18.9343 88.5567 18.9343C90.6797 18.9343 92.2017 17.7593 92.8467 15.8773L92.8937 15.7423H95.2067L95.1337 15.9973C94.2707 19.0163 91.8727 21.0423 88.5567 21.0433C86.4397 21.0433 84.7167 20.1913 83.5267 18.7803C82.3397 17.3723 81.6917 15.4203 81.6907 13.2253C81.6907 11.0313 82.3407 9.07827 83.5267 7.67127C84.7167 6.26027 86.4407 5.40827 88.5567 5.40827ZM128.655 5.40827C130.487 5.40827 131.876 5.81227 132.811 6.57327C133.751 7.33927 134.204 8.44527 134.204 9.78127V20.7073H132.067V18.8533C130.804 20.4433 129.052 21.0433 127.199 21.0433C125.571 21.0433 124.259 20.6283 123.352 19.8573C122.44 19.0833 121.958 17.9673 121.958 16.6143C121.958 15.3103 122.439 14.3073 123.369 13.5463C124.288 12.7963 125.635 12.2893 127.354 11.9373H127.356L131.983 11.0173V9.97727C131.983 9.05927 131.687 8.44727 131.152 8.05527C130.604 7.65527 129.773 7.46127 128.655 7.46127C127.666 7.46127 126.701 7.64027 125.983 8.09727C125.278 8.54727 124.793 9.27727 124.767 10.4293L124.762 10.6253H122.485L122.49 10.4203C122.534 8.63627 123.285 7.37227 124.434 6.56127C125.574 5.75627 127.09 5.40827 128.655 5.40827ZM151.829 5.40827C153.959 5.40827 155.682 6.25927 156.869 7.67127C158.053 9.07827 158.694 11.0313 158.694 13.2253V14.0693H147.369C147.492 15.4613 147.922 16.6543 148.636 17.5073C149.381 18.3993 150.445 18.9343 151.829 18.9343C153.953 18.9343 155.475 17.7593 156.12 15.8773L156.167 15.7423H158.479L158.406 15.9973C157.543 19.0163 155.145 21.0423 151.829 21.0433C149.713 21.0433 147.99 20.1913 146.8 18.7803C145.612 17.3723 144.964 15.4203 144.964 13.2253C144.964 11.0313 145.613 9.07827 146.8 7.67127C147.99 6.26027 149.713 5.40827 151.829 5.40827ZM173.92 20.7073H171.728V18.5933C170.652 20.1223 168.985 21.0413 166.803 21.0423C164.591 21.0423 162.867 20.1923 161.699 18.7783C160.536 17.3683 159.938 15.4153 159.938 13.2243C159.938 11.0343 160.536 9.08127 161.699 7.67127C162.867 6.25827 164.591 5.40727 166.803 5.40727C168.941 5.40727 170.558 6.28727 171.644 7.75127V0.143271H173.92V20.7073ZM204.728 5.40727C206.952 5.40827 208.725 6.25727 209.938 7.66927C211.147 9.07727 211.788 11.0313 211.788 13.2253C211.788 15.4193 211.147 17.3723 209.938 18.7813C208.725 20.1923 206.952 21.0423 204.728 21.0433C202.516 21.0433 200.744 20.1933 199.528 18.7823C198.315 17.3743 197.666 15.4193 197.666 13.2253C197.666 11.0313 198.315 9.07727 199.528 7.66927C200.744 6.25827 202.517 5.40727 204.728 5.40727ZM55.6397 20.7083H53.3077V0.143271H55.6397V20.7073V20.7083ZM65.1327 5.40827C66.9747 5.40927 68.3287 6.05227 69.2187 7.08927C70.1047 8.12227 70.5137 9.52427 70.5137 11.0143V20.7083H68.2927V11.2103C68.2927 10.0243 67.9867 9.10627 67.4127 8.48627C66.8397 7.86827 65.9737 7.51727 64.7967 7.51727C63.8005 7.52933 62.841 7.89511 62.0897 8.54927C61.2517 9.28927 60.5997 10.4923 60.5997 12.3593V20.7083H58.3227V5.74327H60.5157V7.67927C61.5167 6.36227 63.0327 5.40827 65.1327 5.40827ZM76.7557 5.74527H80.8157V7.79727H76.7557V16.9793C76.7557 17.5703 76.8477 17.9813 77.0587 18.2443C77.2607 18.4963 77.6107 18.6543 78.2357 18.6543H80.8157V20.7083H77.9277C76.6237 20.7083 75.7427 20.3853 75.1957 19.7483C74.6557 19.1193 74.4797 18.2253 74.4797 17.1753V7.79627H71.7627V5.74327H74.4787V1.26327H76.7557V5.74327V5.74527ZM121.315 7.76927H119.939C118.713 7.76927 117.591 8.09727 116.778 8.85327C115.968 9.60727 115.435 10.8163 115.435 12.6383V20.7083H113.158V5.74327H115.351V7.95527C115.893 7.14227 116.543 6.57727 117.252 6.20427C118.132 5.74027 119.091 5.57427 120.023 5.57427H121.315V7.76727V7.76927ZM140.028 5.74527H144.089V7.79727H140.028V16.9793C140.028 17.5703 140.12 17.9813 140.331 18.2443C140.534 18.4963 140.883 18.6543 141.509 18.6543H144.089V20.7083H141.2C139.897 20.7083 139.016 20.3853 138.469 19.7483C137.928 19.1193 137.752 18.2253 137.752 17.1753V7.79627H135.035V5.74327H137.752V1.26327H140.028V5.74327V5.74527ZM184.387 0.145271C186.688 0.145271 188.407 0.741271 189.553 1.74527C190.701 2.75027 191.252 4.14527 191.252 5.69327C191.252 7.52327 190.471 9.04327 188.871 9.97427C189.876 10.3923 190.65 10.9963 191.188 11.7603C191.796 12.6263 192.092 13.6833 192.092 14.8793C192.092 16.5643 191.514 18.0303 190.338 19.0723C189.164 20.1113 187.416 20.7083 185.115 20.7083H176.598V0.143271H184.387V0.145271ZM195.812 20.7083H193.563V5.74327H195.812V20.7063V20.7083ZM70.3117 11.0143L70.3137 20.5073V11.0133C70.314 11.0133 70.3133 11.0133 70.3137 11.0133L70.3117 11.0143ZM185.937 20.4803C185.672 20.4983 185.398 20.5073 185.115 20.5073L185.534 20.5013C185.67 20.4963 185.805 20.4883 185.937 20.4803ZM22.0447 6.74127C17.5107 6.98027 12.6607 6.42227 8.16566 6.77527C-0.364343 7.44427 -0.281343 19.3853 8.33566 19.9183C13.1287 20.2133 18.3397 19.7763 23.1557 19.8023C30.9857 18.1213 30.2707 7.25027 22.0447 6.74127ZM127.689 13.9243C126.554 14.1773 125.695 14.4373 125.118 14.8383C124.85 15.0171 124.631 15.2601 124.481 15.5453C124.34 15.8233 124.263 16.1633 124.263 16.5853C124.263 17.2953 124.498 17.8873 124.975 18.3053C125.455 18.7253 126.208 18.9903 127.283 18.9903C128.507 18.9903 129.683 18.6363 130.55 17.9103C131.411 17.1873 131.983 16.0833 131.983 14.5423V12.9973L127.689 13.9243ZM103.727 7.51627C102.147 7.51627 100.974 8.12827 100.191 9.13327C99.4037 10.1453 98.9967 11.5753 98.9967 13.2253C98.9967 14.8753 99.4037 16.3053 100.191 17.3173C100.974 18.3223 102.147 18.9343 103.727 18.9343C105.306 18.9343 106.472 18.3233 107.247 17.3183C108.027 16.3063 108.427 14.8763 108.427 13.2253C108.427 11.5753 108.028 10.1453 107.247 9.13227C106.472 8.12827 105.306 7.51627 103.727 7.51627ZM166.999 7.51627C165.419 7.51627 164.246 8.12827 163.464 9.13327C162.677 10.1453 162.27 11.5753 162.27 13.2253C162.27 14.8753 162.676 16.3053 163.464 17.3173C164.246 18.3223 165.419 18.9343 166.999 18.9343C168.579 18.9343 169.744 18.3233 170.52 17.3183C171.3 16.3063 171.699 14.8763 171.699 13.2253C171.699 11.5753 171.3 10.1453 170.52 9.13227C169.744 8.12827 168.579 7.51627 166.999 7.51627ZM204.728 7.51627C203.148 7.51627 201.982 8.12827 201.207 9.13227C200.427 10.1443 200.026 11.5743 200.026 13.2253C200.026 14.8763 200.426 16.3063 201.207 17.3183C201.982 18.3233 203.148 18.9343 204.728 18.9343C206.322 18.9343 207.494 18.3223 208.272 17.3173C209.056 16.3053 209.456 14.8773 209.456 13.2253C209.456 11.5753 209.056 10.1453 208.272 9.13327C207.494 8.12927 206.322 7.51627 204.728 7.51627ZM93.5717 18.5863C93.5157 18.6538 93.4584 18.7201 93.3997 18.7853L93.5717 18.5883C93.6277 18.5204 93.6824 18.4514 93.7357 18.3813L93.5717 18.5883V18.5863ZM156.845 18.5863C156.789 18.6537 156.731 18.72 156.673 18.7853L156.845 18.5883C156.901 18.5203 156.955 18.4513 157.009 18.3813L156.845 18.5883V18.5863ZM178.729 18.7423L178.73 11.0413L178.729 18.7413V18.7423ZM178.93 18.5423H185.171C186.753 18.5423 187.891 18.1773 188.63 17.5503C189.363 16.9283 189.731 16.0223 189.731 14.8783C189.731 13.7483 189.363 12.8503 188.63 12.2303C187.891 11.6063 186.753 11.2403 185.171 11.2403H178.93V18.5423ZM201.205 17.6333C201.23 17.6623 201.256 17.6893 201.281 17.7163L201.195 17.6223L201.205 17.6333ZM100.191 17.6333L100.23 17.6753L100.182 17.6223L100.191 17.6333ZM163.464 17.6333C163.476 17.6483 163.49 17.6613 163.503 17.6753L163.454 17.6223L163.464 17.6333ZM76.5537 16.9783C76.5537 17.0513 76.5567 17.1223 76.5597 17.1913L76.5557 16.9783V7.59627L76.5537 16.9783ZM191.892 14.8783C191.892 14.9796 191.89 15.081 191.886 15.1823L191.893 14.8783C191.893 14.7323 191.888 14.5893 191.879 14.4483C191.888 14.5893 191.892 14.7323 191.892 14.8783ZM108.569 14.2663C108.585 14.1283 108.599 13.9873 108.607 13.8463V13.8363C108.598 13.9813 108.585 14.1253 108.569 14.2663ZM95.2207 13.2263V13.8703V13.2253V13.2263ZM158.493 13.2263V13.8703L158.494 13.2253C158.493 13.2253 158.493 13.2253 158.493 13.2253V13.2263ZM88.5567 7.51627C87.2377 7.51627 86.2067 7.99927 85.4667 8.81327C84.7617 9.58727 84.3077 10.6733 84.1337 11.9613H93.0067C92.8317 10.6743 92.3787 9.58727 91.6717 8.81327C90.9277 7.99927 89.8887 7.51627 88.5567 7.51627ZM151.829 7.51627C150.511 7.51627 149.48 7.99927 148.739 8.81327C148.035 9.58727 147.581 10.6733 147.406 11.9613H156.279C156.105 10.6743 155.652 9.58727 154.944 8.81327C154.2 7.99927 153.162 7.51627 151.829 7.51627ZM178.93 9.07727H184.471C186.067 9.07727 187.185 8.71127 187.899 8.11727C188.608 7.52927 188.947 6.69427 188.947 5.69227C188.947 4.69027 188.608 3.85527 187.899 3.26627C187.185 2.67327 186.067 2.30727 184.471 2.30727H178.93V9.07727ZM131.634 8.23227C131.615 8.21027 131.596 8.18727 131.576 8.16627L131.564 8.15427C131.588 8.17927 131.611 8.20627 131.634 8.23227ZM123.49 7.78127C123.496 7.77263 123.503 7.76396 123.51 7.75527L123.49 7.78127ZM102.847 7.38227C102.491 7.43626 102.143 7.53088 101.809 7.66427C102.129 7.53427 102.475 7.44027 102.847 7.38227ZM167.354 5.63127C167.314 5.62827 167.273 5.62327 167.231 5.62127L167.126 5.61727L167.354 5.63127ZM65.5067 5.61827L65.4627 5.61527C65.3527 5.61051 65.2427 5.60817 65.1327 5.60827C65.2597 5.60827 65.3837 5.61227 65.5067 5.61827ZM88.9387 5.61827C88.8111 5.61173 88.6844 5.60839 88.5567 5.60827C88.6857 5.60827 88.8127 5.61127 88.9387 5.61827ZM152.212 5.61827C152.084 5.61172 151.957 5.60838 151.829 5.60827C151.958 5.60827 152.086 5.61127 152.212 5.61827ZM205.128 5.61827C204.994 5.61172 204.861 5.60838 204.728 5.60827C204.863 5.60827 204.996 5.61127 205.128 5.61827ZM195.84 3.31627H193.563V0.143271H195.84V3.31627ZM186.994 2.51627C186.924 2.49292 186.856 2.46791 186.788 2.44127L186.994 2.51627Z" fill="white"/>
+        </svg>
+      </div>
+
+      <div id="nav-pill">
+        <a href="#" class="nav-link">PLATFORM</a>
+        <a href="#" class="nav-link">COMPANY</a>
+        <a href="#" class="nav-link">NEWSROOM</a>
+        <a href="#" class="nav-cta">WORK WITH US</a>
+      </div>
+    </nav>
+
+    <!-- Main heading -->
+    <div id="heading-wrap">
+      <h1 id="heading">Engineering the future of aging medicine.</h1>
+    </div>
+
+    <!-- Bottom bar -->
+    <div id="bottom-bar">
+      <p id="bottom-tagline">
+        We unravel complex biology with optogenetics, chemistry,<br />
+        and AI for small molecule therapeutic discovery.
+      </p>
+
+      <div id="bottom-cta-group">
+        <a href="#" id="discover-btn">DISCOVER OUR PLATFORM</a>
+        <a href="#" id="arrow-btn" aria-label="Discover our platform">
+          <!-- Right arrow SVG -->
+          <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ─── Placeholder for next sections ──────────────────────── -->
+  <div style="height: 200vh; background: #0a0a0a;"></div>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* ── Preloader ──────────────────────────────────────── */
+    const tl = gsap.timeline({
+      onComplete: revealHero
+    });
+
+    tl.to('.preloader-top', {
+      yPercent: -100,
+      duration: 1.1,
+      ease: 'power3.inOut'
+    }, 0.25)
+    .to('.preloader-bottom', {
+      yPercent: 100,
+      duration: 1.1,
+      ease: 'power3.inOut'
+    }, 0.25);
+
+    function revealHero() {
+      document.getElementById('preloader').style.display = 'none';
+
+      gsap.to('#logo', {
+        opacity: 1,
+        duration: 0.7,
+        ease: 'power2.out'
+      });
+
+      gsap.to('#nav-pill', {
+        opacity: 1,
+        duration: 0.7,
+        delay: 0.1,
+        ease: 'power2.out'
+      });
+
+      gsap.to('#heading', {
+        opacity: 1,
+        y: 0,
+        duration: 0.9,
+        delay: 0.2,
+        ease: 'power3.out'
+      });
+
+      gsap.to('#bottom-tagline', {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        delay: 0.38,
+        ease: 'power3.out'
+      });
+
+      gsap.to('#bottom-cta-group', {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        delay: 0.48,
+        ease: 'power3.out'
+      });
+    }
+
+    /* ── Border fade on scroll ──────────────────────────── */
+    // Fully transparent by 30vh of scroll
+    const heroBorder = document.getElementById('hero-border');
+
+    ScrollTrigger.create({
+      trigger: '#hero',
+      start: 'top top',
+      end: '30% top',
+      onUpdate: (self) => {
+        heroBorder.style.opacity = 1 - self.progress;
+      }
+    });
+  </script>
+</body>
+</html>
